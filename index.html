@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>配送ルート</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:#f5f5f5;color:#1a1a1a;}
+.app{max-width:480px;margin:0 auto;padding:1rem;}
+h1{font-size:18px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
+h1 span{font-size:20px;}
+.tab-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:1rem;}
+.tab{padding:10px 4px;font-size:12px;font-weight:600;border:1.5px solid #ddd;border-radius:10px;background:#fff;color:#888;cursor:pointer;text-align:center;line-height:1.4;transition:all .15s;}
+.tab.active{background:#1a73e8;color:#fff;border-color:#1a73e8;}
+.count-label{font-size:12px;color:#888;margin-bottom:10px;}
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.card-top{display:flex;align-items:flex-start;gap:8px;}
+.nbadge{font-size:11px;font-weight:700;color:#1a73e8;background:#e8f0fe;padding:3px 8px;border-radius:20px;flex-shrink:0;margin-top:3px;}
+.sname{font-size:15px;font-weight:600;color:#1a1a1a;flex:1;line-height:1.3;}
+.chev{font-size:20px;color:#bbb;cursor:pointer;flex-shrink:0;transition:transform .2s;margin-top:0px;user-select:none;}
+.chev.open{transform:rotate(180deg);}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.bkk{font-size:11px;font-weight:600;background:#fff8e1;color:#e65100;padding:3px 9px;border-radius:20px;border:1px solid #ffe082;}
+.bkb{font-size:12px;font-weight:700;background:#fce4ec;color:#c62828;padding:3px 10px;border-radius:20px;border:1px solid #ef9a9a;letter-spacing:2px;}
+.mapbtn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#1a73e8;background:#e8f0fe;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;margin-top:10px;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+.mapbtn:active{background:#c5d8fc;}
+.detail{display:none;margin-top:10px;border-top:1px solid #f0f0f0;padding-top:10px;}
+.detail.open{display:block;}
+.dr{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.dicon{font-size:16px;flex-shrink:0;margin-top:1px;width:20px;text-align:center;}
+.dl{font-size:12px;color:#888;width:72px;flex-shrink:0;padding-top:1px;}
+.dv{font-size:13px;color:#1a1a1a;line-height:1.5;}
+.dv.pin{font-size:17px;font-weight:700;letter-spacing:4px;color:#c62828;}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1><span>🚚</span>配送ルート</h1>
+  <div class="tab-bar">
+    <div class="tab active" onclick="sw(0)">平日 1便</div>
+    <div class="tab" onclick="sw(1)">平日 2便</div>
+    <div class="tab" onclick="sw(2)">土曜 1便</div>
+    <div class="tab" onclick="sw(3)">土曜 2便</div>
+  </div>
+  <div id="rlist"></div>
+</div>
+
+<script>
+const SN = "月末又は月初に空きケース回収";
+const D = [
+[
+{n:1,nm:"羽",url:"https://maps.app.goo.gl/EyJNr5q9PPEwQH2r8",kk:"",kb:"",bk:"",rz:"奥扉の左下"},
+{n:2,nm:"矢澤畜産",url:"https://maps.app.goo.gl/vLNjmV2ttArVqAoC9",kk:"",kb:"",bk:"",rz:""},
+{n:3,nm:"大杉第二小学校（B）",url:"https://maps.app.goo.gl/mfMz1G7AkcjFJvWU9",kk:"",kb:"",bk:SN,rz:""},
+{n:4,nm:"鶏酒和",url:"https://maps.app.goo.gl/FQ7LfqJ7o6Vsrc8P9",kk:"前回分",kb:"",bk:"",rz:"左上"},
+{n:5,nm:"とりやKOH",url:"https://maps.app.goo.gl/fzPJh6iiHBBQQ8mY6",kk:"前回分",kb:"",bk:"",rz:"奥の冷蔵庫の右下"},
+{n:6,nm:"鳳",url:"https://maps.app.goo.gl/HA8F6GdnpdUigvGr6",kk:"",kb:"",bk:"",rz:"手前冷蔵庫の右下"},
+{n:7,nm:"センターネットワーク",url:"https://maps.app.goo.gl/TFjE66m6kSQL5T7Z9",kk:"",kb:"",bk:"",rz:""},
+{n:8,nm:"松江第二中学校（A）",url:"https://maps.app.goo.gl/hZw7u28kLWBrASxP9",kk:"",kb:"",bk:SN,rz:""},
+{n:9,nm:"鹿本中学校（A）",url:"https://maps.app.goo.gl/QfFXSm9r8xEhajr98",kk:"",kb:"",bk:SN,rz:""},
+{n:10,nm:"第三松江小学校（B）",url:"https://maps.app.goo.gl/b6npQQW7fa4gbnYW9",kk:"",kb:"",bk:SN,rz:""},
+],
+[
+{n:1,nm:"とり小屋 司",url:"https://maps.app.goo.gl/1CtB8hbVQbB1datn7",kk:"",kb:"0408",bk:"",rz:"右下"},
+{n:2,nm:"炭炭",url:"https://maps.app.goo.gl/xpJzMVAwiDaxShdU7",kk:"",kb:"",bk:"",rz:"左扉、左下"},
+{n:3,nm:"おらんだ亭",url:"https://maps.app.goo.gl/Tkwhn5x8xUHu1iDR7",kk:"",kb:"",bk:"",rz:"左下の奥、右の寸胴を取り出して手前に置く。寸胴は電子レンジ横へ"},
+{n:4,nm:"リトルジョージ",url:"https://maps.app.goo.gl/dE9EofZYp31v6Wvv5",kk:"",kb:"",bk:"",rz:"外の冷蔵庫の上に置き配"},
+{n:5,nm:"うゑ草",url:"https://maps.app.goo.gl/L2mNvGboA7s99HW58",kk:"前回分",kb:"",bk:"冷蔵庫に集金のお金。お釣りは冷蔵庫上に置く",rz:"右下"},
+{n:6,nm:"笑小屋",url:"https://maps.app.goo.gl/wspztrAwuDbh9f13A",kk:"",kb:"",bk:"",rz:""},
+{n:7,nm:"やきとん よし田",url:"https://maps.app.goo.gl/dGY1NMH77Hkjjk6b6",kk:"",kb:"",bk:"笑小屋と止め位置一緒、シャッターに月曜定休の目印",rz:"左下、上に重ねておいて良い"},
+{n:8,nm:"やきとり 一番 亀有店",url:"https://maps.app.goo.gl/qt2tPGeSDCHhZv6E7",kk:"",kb:"",bk:"",rz:"右の一枚扉の下"},
+{n:9,nm:"トリトサケ",url:"https://maps.app.goo.gl/Hj7oMtVutztbD5Gx5",kk:"",kb:"",bk:"",rz:"置き配"},
+{n:10,nm:"トリトン 五反野店",url:"https://maps.app.goo.gl/LNhJNcvhgsWJigBNA",kk:"",kb:"1194",bk:"",rz:"カウンター上"},
+{n:11,nm:"大吉 綾瀬店",url:"https://maps.app.goo.gl/d2pNoxc8Zu8hBssB9",kk:"前回分",kb:"",bk:"",rz:"右上"},
+{n:12,nm:"アブアブ 堀切店",url:"https://maps.app.goo.gl/vjMYzGXg3jwiDnaH8",kk:"",kb:"",bk:"",rz:""},
+{n:13,nm:"トリコ堂",url:"https://maps.app.goo.gl/c75k5n7uCL9e4LJQ8",kk:"",kb:"",bk:"",rz:"真ん中の下"},
+{n:14,nm:"元屋 北千住店",url:"https://maps.app.goo.gl/SzAxnhPbegnpn8uH8",kk:"",kb:"",bk:"",rz:""},
+{n:15,nm:"きんちゃん家 北千住店",url:"https://maps.app.goo.gl/rvM9i7p8Hmnou655A",kk:"",kb:"",bk:"セコムICカード",rz:"左上"},
+{n:16,nm:"おいらんち",url:"https://maps.app.goo.gl/vbRLpCYZvafevQUY7",kk:"",kb:"1101",bk:"",rz:"置き配"},
+{n:17,nm:"石井",url:"https://maps.app.goo.gl/zprbDwSp5yGnwTRn8",kk:"当日分",kb:"",bk:"到着後 03-3882-6858 に電話",rz:""},
+{n:18,nm:"B玉屋",url:"https://maps.app.goo.gl/YiPo9j3vm4WjXsMT6",kk:"前回分",kb:"",bk:"石井と止め位置一緒",rz:"袋物はカウンター冷蔵庫の一番下の空いているところ、箱物はカウンター"},
+{n:19,nm:"鳥福",url:"https://maps.app.goo.gl/gwYHMkzcKfbHQT4w8",kk:"",kb:"",bk:"入口は裏側",rz:"左扉、左下"},
+{n:20,nm:"串はな",url:"https://maps.app.goo.gl/2uSHr2qgAR3NVeuB8",kk:"",kb:"1106",bk:"裏口右側にキーボックス",rz:"テーブル冷蔵庫　左下段"},
+{n:21,nm:"ぜっこうちょう 下谷店",url:"https://maps.app.goo.gl/ab9w3dcdjU4gerQr9",kk:"",kb:"1225",bk:"",rz:"右扉、右上"},
+{n:22,nm:"とりぞう",url:"https://maps.app.goo.gl/qtWmrSk9usNaby5JA",kk:"",kb:"",bk:"",rz:"シャッター前に置き配、人がいれば中身のみ渡す"},
+{n:23,nm:"アブアブ 町屋店",url:"https://maps.app.goo.gl/Cp66xT9McE11jUvW7",kk:"",kb:"",bk:"",rz:""},
+{n:24,nm:"とりぞう 町屋店",url:"https://maps.app.goo.gl/gRQSSwcFBp1S8h7P8",kk:"",kb:"",bk:"",rz:"シャッター前に置き配、人がいれば中身のみ渡す"},
+{n:25,nm:"菊屋畜産",url:"https://maps.app.goo.gl/W37fCmdVALrnzaqR9",kk:"当日分",kb:"",bk:"",rz:""},
+],
+[
+{n:1,nm:"羽",url:"https://maps.app.goo.gl/EyJNr5q9PPEwQH2r8",kk:"",kb:"",bk:"",rz:"奥扉の左下"},
+{n:2,nm:"矢澤畜産",url:"https://maps.app.goo.gl/vLNjmV2ttArVqAoC9",kk:"",kb:"",bk:"",rz:""},
+{n:3,nm:"鶏酒和",url:"https://maps.app.goo.gl/FQ7LfqJ7o6Vsrc8P9",kk:"前回分",kb:"",bk:"",rz:"左上"},
+{n:4,nm:"とりやKOH",url:"https://maps.app.goo.gl/fzPJh6iiHBBQQ8mY6",kk:"前回分",kb:"",bk:"",rz:"奥の冷蔵庫の右下"},
+{n:5,nm:"鳳",url:"https://maps.app.goo.gl/HA8F6GdnpdUigvGr6",kk:"",kb:"",bk:"",rz:"手前冷蔵庫の右下"},
+{n:6,nm:"センターネットワーク",url:"https://maps.app.goo.gl/TFjE66m6kSQL5T7Z9",kk:"",kb:"",bk:"",rz:""},
+{n:7,nm:"トリコ堂",url:"https://maps.app.goo.gl/c75k5n7uCL9e4LJQ8",kk:"",kb:"",bk:"",rz:""},
+{n:8,nm:"トリトサケ",url:"https://maps.app.goo.gl/Hj7oMtVutztbD5Gx5",kk:"",kb:"",bk:"",rz:""},
+{n:9,nm:"大吉　綾瀬",url:"https://maps.app.goo.gl/d2pNoxc8Zu8hBssB9",kk:"前回分",kb:"",bk:"",rz:""},
+{n:10,nm:"アブアブ堀切",url:"https://maps.app.goo.gl/vjMYzGXg3jwiDnaH8",kk:"",kb:"",bk:"",rz:""},
+],
+[
+{n:1,nm:"とり小屋 司",url:"https://maps.app.goo.gl/1CtB8hbVQbB1datn7",kk:"",kb:"0408",bk:"",rz:"右下"},
+{n:2,nm:"炭炭",url:"https://maps.app.goo.gl/xpJzMVAwiDaxShdU7",kk:"",kb:"",bk:"",rz:"左扉、左下"},
+{n:3,nm:"おらんだ亭",url:"https://maps.app.goo.gl/Tkwhn5x8xUHu1iDR7",kk:"",kb:"",bk:"",rz:"左下の奥、右の寸胴を取り出して手前に置く。寸胴は電子レンジ横へ"},
+{n:4,nm:"リトルジョージ",url:"https://maps.app.goo.gl/dE9EofZYp31v6Wvv5",kk:"",kb:"",bk:"",rz:"外の冷蔵庫の上に置き配"},
+{n:5,nm:"うゑ草",url:"https://maps.app.goo.gl/L2mNvGboA7s99HW58",kk:"前回分",kb:"",bk:"冷蔵庫に集金のお金。お釣りは冷蔵庫上に置く",rz:"右下"},
+{n:6,nm:"笑小屋",url:"https://maps.app.goo.gl/wspztrAwuDbh9f13A",kk:"",kb:"",bk:"",rz:""},
+{n:7,nm:"やきとん よし田",url:"https://maps.app.goo.gl/dGY1NMH77Hkjjk6b6",kk:"",kb:"",bk:"笑小屋と止め位置一緒、シャッターに月曜定休の目印",rz:"左下、上に重ねておいて良い"},
+{n:8,nm:"やきとり 一番 亀有店",url:"https://maps.app.goo.gl/qt2tPGeSDCHhZv6E7",kk:"",kb:"",bk:"",rz:"右の一枚扉の下"},
+{n:9,nm:"トリトン 五反野店",url:"https://maps.app.goo.gl/LNhJNcvhgsWJigBNA",kk:"",kb:"1194",bk:"",rz:"カウンター上"},
+{n:10,nm:"鳥福",url:"https://maps.app.goo.gl/gwYHMkzcKfbHQT4w8",kk:"",kb:"",bk:"入口は裏側",rz:"左扉、左下"},
+{n:11,nm:"串はな",url:"https://maps.app.goo.gl/2uSHr2qgAR3NVeuB8",kk:"",kb:"1106",bk:"裏口右側にキーボックス",rz:"テーブル冷蔵庫　左下段"},
+{n:12,nm:"元屋 北千住店",url:"https://maps.app.goo.gl/SzAxnhPbegnpn8uH8",kk:"",kb:"",bk:"",rz:""},
+{n:13,nm:"きんちゃん家 北千住店",url:"https://maps.app.goo.gl/rvM9i7p8Hmnou655A",kk:"",kb:"",bk:"セコムICカード",rz:"左上"},
+{n:14,nm:"おいらんち",url:"https://maps.app.goo.gl/vbRLpCYZvafevQUY7",kk:"",kb:"1101",bk:"",rz:"置き配"},
+{n:15,nm:"石井",url:"https://maps.app.goo.gl/zprbDwSp5yGnwTRn8",kk:"当日分",kb:"",bk:"到着後 03-3882-6858 に電話",rz:""},
+{n:16,nm:"B玉屋",url:"https://maps.app.goo.gl/YiPo9j3vm4WjXsMT6",kk:"前回分",kb:"",bk:"石井と止め位置一緒",rz:"袋物はカウンター冷蔵庫の一番下の空いているところ、箱物はカウンター"},
+{n:17,nm:"ぜっこうちょう 下谷店",url:"https://maps.app.goo.gl/ab9w3dcdjU4gerQr9",kk:"",kb:"1225",bk:"",rz:"右扉、右上"},
+{n:18,nm:"とりぞう",url:"https://maps.app.goo.gl/qtWmrSk9usNaby5JA",kk:"",kb:"",bk:"",rz:"シャッター前に置き配、人がいれば中身のみ渡す"},
+{n:19,nm:"アブアブ 町屋店",url:"https://maps.app.goo.gl/Cp66xT9McE11jUvW7",kk:"",kb:"",bk:"",rz:""},
+{n:20,nm:"とりぞう 町屋店",url:"https://maps.app.goo.gl/gRQSSwcFBp1S8h7P8",kk:"",kb:"",bk:"",rz:"シャッター前に置き配、人がいれば中身のみ渡す"},
+{n:21,nm:"菊屋畜産",url:"https://maps.app.goo.gl/W37fCmdVALrnzaqR9",kk:"当日分",kb:"",bk:"",rz:""},
+]
+];
+
+let cur=0;
+function sw(i){
+  cur=i;
+  document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  render();
+}
+function render(){
+  const list=D[cur];
+  let html=`<div class="count-label">📍 ${list.length}件</div>`;
+  list.forEach(d=>{
+    const hasD=d.kk||d.kb||d.bk||d.rz;
+    html+=`<div class="card">
+      <div class="card-top">
+        <span class="nbadge">${d.n}</span>
+        <span class="sname">${d.nm}</span>
+        ${hasD?`<span class="chev" id="cv${cur}_${d.n}" onclick="tog(${cur},${d.n})">›</span>`:''}
+      </div>
+      <div class="badges">
+        ${d.kk?`<span class="bkk">💴 集金：${d.kk}</span>`:''}
+        ${d.kb?`<span class="bkb">🔐 ${d.kb}</span>`:''}
+      </div>
+      <a class="mapbtn" href="${d.url}" target="_blank" rel="noopener">
+        🗺️ マップで開く
+      </a>
+      ${hasD?`<div class="detail" id="dt${cur}_${d.n}">
+        ${d.rz?`<div class="dr"><span class="dicon">🧊</span><span class="dl">冷蔵庫</span><span class="dv">${d.rz}</span></div>`:''}
+        ${d.kb?`<div class="dr"><span class="dicon">🔐</span><span class="dl">暗証番号</span><span class="dv pin">${d.kb}</span></div>`:''}
+        ${d.bk?`<div class="dr"><span class="dicon">📝</span><span class="dl">備考</span><span class="dv">${d.bk}</span></div>`:''}
+        ${d.kk?`<div class="dr"><span class="dicon">💴</span><span class="dl">集金</span><span class="dv">${d.kk}</span></div>`:''}
+      </div>`:''}
+    </div>`;
+  });
+  document.getElementById('rlist').innerHTML=html;
+}
+function tog(r,n){
+  const dt=document.getElementById('dt'+r+'_'+n);
+  const cv=document.getElementById('cv'+r+'_'+n);
+  if(!dt)return;
+  const open=dt.classList.toggle('open');
+  cv.classList.toggle('open',open);
+  cv.style.transform=open?'rotate(90deg)':'rotate(0deg)';
+}
+render();
+</script>
+</body>
+</html>
